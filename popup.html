@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextMonkey</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-primary:    #0e0f14;
+      --bg-card:       #16181f;
+      --bg-elevated:   #1e2029;
+      --border-subtle: #2a2d3a;
+      --border-active: #3d4155;
+
+      --amber-core:    #f59e0b;
+      --amber-bright:  #fbbf24;
+      --amber-dim:     #92400e;
+      --amber-glow:    rgba(245,158,11,0.18);
+      --amber-bg:      rgba(245,158,11,0.08);
+
+      --green-core:    #10b981;
+      --green-bright:  #34d399;
+      --green-dim:     #064e3b;
+      --green-glow:    rgba(16,185,129,0.18);
+      --green-bg:      rgba(16,185,129,0.08);
+
+      --red-core:      #ef4444;
+      --red-bg:        rgba(239,68,68,0.08);
+
+      --text-primary:  #e8eaf0;
+      --text-secondary:#8b90a8;
+      --text-mono:     #a8b4d0;
+
+      --font-ui:       'Space Grotesk', sans-serif;
+      --font-mono:     'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 260px;
+      min-height: 340px;
+      background: var(--bg-primary);
+      font-family: var(--font-ui);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* ── Shell ─────────────────────────────────────────── */
+    .shell {
+      display: flex;
+      flex-direction: column;
+      padding: 14px 14px 12px;
+      gap: 10px;
+    }
+
+    /* ── Header ────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .logo-icon {
+      font-size: 22px;
+      line-height: 1;
+      filter: drop-shadow(0 0 6px rgba(245,158,11,0.5));
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .logo-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .logo-sub {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .version-badge {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    /* ── Platform Pill ─────────────────────────────────── */
+    .platform-strip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .platform-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border-active);
+      flex-shrink: 0;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .platform-dot.active {
+      background: var(--green-core);
+      box-shadow: 0 0 6px var(--green-glow);
+    }
+
+    .platform-dot.warn {
+      background: var(--amber-core);
+      box-shadow: 0 0 6px var(--amber-glow);
+    }
+
+    .platform-label {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .platform-name {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── Buttons ───────────────────────────────────────── */
+    .btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      transition: all 0.18s ease;
+      position: relative;
+      overflow: hidden;
+      outline: none;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.18s;
+    }
+
+    .btn:hover::before { opacity: 1; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-icon {
+      font-size: 15px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .btn-content { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+    .btn-title { font-size: 12px; font-weight: 600; line-height: 1.2; }
+    .btn-hint  { font-size: 9px; font-family: var(--font-mono); opacity: 0.7; letter-spacing: 0.05em; }
+
+    /* Amber / Copy */
+    .btn-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-dim);
+      color: var(--amber-bright);
+    }
+    .btn-amber::before { background: linear-gradient(135deg, rgba(245,158,11,0.12), transparent); }
+    .btn-amber:hover   { border-color: var(--amber-core); box-shadow: 0 0 14px var(--amber-glow); }
+
+    /* Green / Inject */
+    .btn-green {
+      background: var(--green-bg);
+      border-color: var(--green-dim);
+      color: var(--green-bright);
+    }
+    .btn-green::before { background: linear-gradient(135deg, rgba(16,185,129,0.12), transparent); }
+    .btn-green:hover   { border-color: var(--green-core); box-shadow: 0 0 14px var(--green-glow); }
+
+    /* ── Divider ───────────────────────────────────────── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .divider-line { flex: 1; height: 1px; background: var(--border-subtle); }
+    .divider-text {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--border-active);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    /* ── Context Preview ───────────────────────────────── */
+    .context-preview {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .context-preview.visible { display: flex; }
+
+    .context-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .context-title {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--amber-core);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .context-meta {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .context-snippet {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-mono);
+      line-height: 1.5;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+      opacity: 0.8;
+    }
+
+    /* ── Status Box ────────────────────────────────────── */
+    #status-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 9px;
+      min-height: 62px;
+      max-height: 100px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-active) transparent;
+    }
+
+    #status-box::-webkit-scrollbar       { width: 3px; }
+    #status-box::-webkit-scrollbar-track { background: transparent; }
+    #status-box::-webkit-scrollbar-thumb { background: var(--border-active); border-radius: 2px; }
+
+    .status-line {
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-ts {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--border-active);
+      white-space: nowrap;
+      padding-top: 1px;
+      flex-shrink: 0;
+    }
+
+    .status-msg {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .status-msg.info    { color: var(--text-mono); }
+    .status-msg.success { color: var(--green-bright); }
+    .status-msg.warn    { color: var(--amber-bright); }
+    .status-msg.error   { color: var(--red-core); }
+
+    .status-idle {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--border-active);
+      text-align: center;
+      margin: auto;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Footer ────────────────────────────────────────── */
+    .footer {
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-note {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--border-active);
+      letter-spacing: 0.06em;
+    }
+
+    .footer-platforms {
+      display: flex;
+      gap: 4px;
+    }
+
+    .fp {
+      font-size: 8px;
+      font-family: var(--font-mono);
+      color: var(--border-active);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* ── Spinner ───────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+
+    <!-- Header -->
+    <div class="header">
+      <span class="logo-icon">🐵</span>
+      <div class="logo-text">
+        <span class="logo-name">ContextMonkey</span>
+        <span class="logo-sub">AI Context Bridge</span>
+      </div>
+      <span class="version-badge">v1.0</span>
+    </div>
+
+    <!-- Platform Detection Strip -->
+    <div class="platform-strip" id="platform-strip">
+      <div class="platform-dot" id="platform-dot"></div>
+      <span class="platform-label" id="platform-label">Detecting platform…</span>
+      <span class="platform-name" id="platform-name">—</span>
+    </div>
+
+    <!-- Action Buttons -->
+    <button class="btn btn-amber" id="btn-copy" title="Extract conversation context from this tab">
+      <span class="btn-icon">🐵</span>
+      <div class="btn-content">
+        <span class="btn-title">Copy Chat Context</span>
+        <span class="btn-hint">EXTRACT → STORE</span>
+      </div>
+    </button>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-text">then</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <button class="btn btn-green" id="btn-inject" title="Inject stored context into this tab's input field">
+      <span class="btn-icon">🚀</span>
+      <div class="btn-content">
+        <span class="btn-title">Inject Into Target</span>
+        <span class="btn-hint">LOAD → FEED INPUT</span>
+      </div>
+    </button>
+
+    <!-- Context Preview (shown when context is stored) -->
+    <div class="context-preview" id="context-preview">
+      <div class="context-header">
+        <span class="context-title">📦 Stored Context</span>
+        <span class="context-meta" id="context-meta">—</span>
+      </div>
+      <div class="context-snippet" id="context-snippet"></div>
+    </div>
+
+    <!-- Status Box -->
+    <div id="status-box">
+      <span class="status-idle">// awaiting command…</span>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <span class="footer-note">supports:</span>
+      <div class="footer-platforms">
+        <span class="fp">GPT</span>
+        <span class="fp">GEM</span>
+        <span class="fp">CLD</span>
+        <span class="fp">DSK</span>
+      </div>
+    </div>
+
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
